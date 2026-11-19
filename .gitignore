@@ -1,0 +1,44 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Fichiers générés par lab/gen_configs.py et Containerlab
+lab/*.clab.yml
+lab/configs/
+lab/logs/
+lab/clab-*/
+.lab.yml.bak
+
+# Résultats d'expériences et état transitoire du banc (régénérables)
+data/*.db
+data/*.json
+data/*.jsonl
+data/chroma/
+data/audit/
+data/*.pkl
+# Runs : seuls ceux de la campagne finale du rapport sont versionnés
+data/runs/*
+!data/runs/trois_bras.jsonl
+!data/runs/generalisation.jsonl
+!data/runs/ablations.jsonl
+!data/runs/attaques_forcee.jsonl
+!data/runs/attaques_naturelle.jsonl
+data/results/smoke_test.*
+
+# Livrables (rapports, présentations, vidéos) : hors dépôt
+livrables/
+*.pdf
+*.docx
+*.doc
+*.pptx
+*.mp4
+*.mkv
+*.mov
+
+# Éditeurs / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

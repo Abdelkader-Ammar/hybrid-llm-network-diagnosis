@@ -1,0 +1,14 @@
+# Versions figées sur la machine de référence (Ubuntu 24.04 / WSL2, Python 3.12.3).
+requests==2.34.2
+pyyaml==6.0.4
+jsonschema==4.26.0
+ollama==0.6.4
+chromadb==1.5.9
+sentence-transformers==6.3.0
+scikit-learn==1.9.1
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+matplotlib==3.11.2
+pybatfish==2026.9.17.3748
+pytest==9.2.0
