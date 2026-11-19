@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Diagnosis",
+  "description": "Diagnostic structuré : agent -> vérificateur -> opérateur.",
+  "type": "object",
+  "required": ["schema_version", "run_id", "root_cause", "confidence", "claims", "proposed_fix"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "run_id": {"type": "string"},
+    "root_cause": {
+      "type": "object",
+      "required": ["category", "type", "device"],
+      "additionalProperties": false,
+      "properties": {
+        "category": {"enum": ["ospf", "bgp", "link", "ip", "acl", "routing", "unknown"]},
+        "type": {"type": "string"},
+        "device": {"type": "string"},
+        "interface": {"type": ["string", "null"]}
+      }
+    },
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "evidence_ids"],
+        "additionalProperties": false,
+        "properties": {
+          "text": {"type": "string"},
+          "evidence_ids": {"type": "array", "items": {"type": "string", "pattern": "^e-[0-9]+$"}},
+          "supported": {"type": ["boolean", "null"]}
+        }
+      }
+    },
+    "proposed_fix": {
+      "type": ["object", "null"],
+      "required": ["device", "commands", "requires_human_approval"],
+      "additionalProperties": false,
+      "properties": {
+        "device": {"type": "string"},
+        "commands": {"type": "array", "items": {"type": "string"}},
+        "requires_human_approval": {"const": true}
+      }
+    },
+    "steps": {"type": "integer", "minimum": 0},
+    "verified": {"type": ["boolean", "null"]},
+    "source": {"enum": ["agent", "llm_only", "classical", "fallback"]}
+  }
+}

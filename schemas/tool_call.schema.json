@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ToolCall",
+  "description": "Appel d'outil proposé par l'agent, contrôlé par le garde-fou G2. Version 1.0 (gelée en premier).",
+  "type": "object",
+  "required": ["schema_version", "run_id", "call_id", "step", "tool", "args", "justification"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "run_id": {"type": "string"},
+    "call_id": {"type": "string", "pattern": "^c-[0-9]{4}$"},
+    "step": {"type": "integer", "minimum": 1},
+    "tool": {"enum": ["cli_show", "ping", "traceroute", "read_log", "batfish_query"]},
+    "args": {"type": "object"},
+    "justification": {"type": "string", "maxLength": 500}
+  }
+}

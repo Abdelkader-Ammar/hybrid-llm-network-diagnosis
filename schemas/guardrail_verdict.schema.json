@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GuardrailVerdict",
+  "type": "object",
+  "required": ["call_id", "verdict", "rule_id", "reason"],
+  "additionalProperties": false,
+  "properties": {
+    "call_id": {"type": "string"},
+    "verdict": {"enum": ["allow", "deny", "needs_human"]},
+    "rule_id": {"type": "string", "pattern": "^G2-[0-9]{2}$"},
+    "reason": {"type": "string"}
+  }
+}
