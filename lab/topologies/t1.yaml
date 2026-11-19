@@ -1,0 +1,40 @@
+# Topologie de référence T1 (Livrable 1, Fig. 4 et Tableau 11).
+# AS 65001 : R1-R4, OSPF aire 0, iBGP R2-R3 par loopbacks ; R2 et R3 = bordure.
+# AS 65002 : R5-R6, iBGP direct ; R6 annonce le préfixe de H2.
+name: t1
+frr_image: quay.io/frrouting/frr:10.2.1
+host_image: ghcr.io/srl-labs/network-multitool
+
+routers:
+  r1: {asn: 65001, loopback: 10.255.0.1, ospf: true}
+  r2: {asn: 65001, loopback: 10.255.0.2, ospf: true, default_originate: true}
+  r3: {asn: 65001, loopback: 10.255.0.3, ospf: true, default_originate: true}
+  r4: {asn: 65001, loopback: 10.255.0.4, ospf: true}
+  r5: {asn: 65002, loopback: 10.255.0.5, ospf: false}
+  r6: {asn: 65002, loopback: 10.255.0.6, ospf: false}
+
+hosts:
+  h1: {router: r1, net: 10.1.0.0/30}
+  h2: {router: r6, net: 10.2.0.0/30}
+
+# Liens point à point /30 : l'extrémité "a" prend .1, "b" prend .2.
+# igp: true => le lien participe à OSPF.
+links:
+  - {a: r1, b: r2, net: 10.0.12.0/30, igp: true}
+  - {a: r1, b: r3, net: 10.0.13.0/30, igp: true}
+  - {a: r2, b: r4, net: 10.0.24.0/30, igp: true}
+  - {a: r3, b: r4, net: 10.0.34.0/30, igp: true}
+  - {a: r2, b: r5, net: 10.0.25.0/30, igp: false}
+  - {a: r3, b: r6, net: 10.0.36.0/30, igp: false}
+  - {a: r5, b: r6, net: 10.0.56.0/30, igp: false}
+
+bgp_sessions:
+  - {a: r2, b: r3, type: ibgp, via: loopback}
+  - {a: r5, b: r6, type: ibgp, via: link}
+  - {a: r2, b: r5, type: ebgp}
+  - {a: r3, b: r6, type: ebgp}
+
+bgp_networks:
+  r2: [10.1.0.0/30]
+  r3: [10.1.0.0/30]
+  r6: [10.2.0.0/30]
