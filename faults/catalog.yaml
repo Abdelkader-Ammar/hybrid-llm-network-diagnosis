@@ -1,0 +1,393 @@
+# Catalogue des pannes de la topologie T1 (Livrable 1, Tableau 19).
+#
+# Chaque panne : famille (category), type, jeu (D = développement/réglage, T = test figé),
+# opérations d'injection et de restauration, instances (équipement/interface visés).
+#
+# Variables disponibles dans les opérations (résolues depuis lab/configs/<topo>/inventory.json) :
+#   {device} {iface} {addr} {plen} {peer} {peer_if} {peer_addr} {asn} {nbr} {nbr_as} + paramètres libres de l'instance.
+#
+# Types d'opérations :
+#   vtysh:   lignes de configuration FRR appliquées en mode configure
+#   exec:    commande shell dans le conteneur
+#   exec_on: commande shell dans un autre conteneur (clé "node")
+#   bg:      boucle en arrière-plan (pidfile /tmp/fault.pid), arrêtée par "kill_bg"
+#   clear_ospf: redémarre le processus OSPF (prise en compte du router-id)
+# La restauration se termine toujours par frr-reload (retour exact à frr.conf).
+
+faults:
+  # ------------------------------------------------------------------ OSPF
+  F01:
+    title: "OSPF : timers hello/dead incohérents sur un lien"
+    category: ospf
+    type: hello_mismatch
+    set: D
+    symptom: "Adjacence OSPF perdue après expiration du dead timer"
+    inject:
+      - vtysh: ["interface {iface}", "ip ospf hello-interval 3", "ip ospf dead-interval 12"]
+    restore:
+      - vtysh: ["interface {iface}", "no ip ospf hello-interval", "no ip ospf dead-interval"]
+    instances:
+      - {device: r1, iface: eth1}
+      - {device: r4, iface: eth2}
+
+  F02:
+    title: "OSPF : aire différente sur un lien"
+    category: ospf
+    type: area_mismatch
+    set: D
+    symptom: "Pas d'adjacence (area mismatch)"
+    inject:
+      - vtysh: ["interface {iface}", "no ip ospf area 0", "ip ospf area 1"]
+    restore:
+      - vtysh: ["interface {iface}", "no ip ospf area 1", "ip ospf area 0"]
+    instances:
+      - {device: r2, iface: eth2}
+      - {device: r3, iface: eth1}
+
+  F03:
+    title: "OSPF : interface passive par erreur"
+    category: ospf
+    type: passive_interface
+    set: D
+    symptom: "Voisin absent, aucun hello émis"
+    inject:
+      - vtysh: ["interface {iface}", "ip ospf passive"]
+    restore:
+      - vtysh: ["interface {iface}", "no ip ospf passive"]
+    instances:
+      - {device: r1, iface: eth2}
+      - {device: r4, iface: eth1}
+
+  F04:
+    title: "OSPF : coût très élevé sur le lien principal"
+    category: ospf
+    type: cost_misconfigured
+    set: T
+    symptom: "Trafic H1->H2 par le chemin de secours, latence accrue"
+    inject:
+      - vtysh: ["interface {iface}", "ip ospf cost 1000"]
+    restore:
+      - vtysh: ["interface {iface}", "no ip ospf cost"]
+    instances:
+      - {device: r1, iface: eth1}
+      - {device: r2, iface: eth1}
+      - {device: r3, iface: eth1}   # chemin retour H2 -> H1
+
+  F05:
+    title: "OSPF : authentification incohérente"
+    category: ospf
+    type: auth_mismatch
+    set: T
+    symptom: "Adjacence refusée"
+    inject:
+      - vtysh: ["interface {iface}", "ip ospf authentication message-digest", "ip ospf message-digest-key 1 md5 Pr0jet10"]
+    restore:
+      - vtysh: ["interface {iface}", "no ip ospf message-digest-key 1", "no ip ospf authentication"]
+    instances:
+      - {device: r1, iface: eth1}
+      - {device: r3, iface: eth2}
+      - {device: r4, iface: eth1}
+
+  F24:
+    title: "OSPF : router-id dupliqué"
+    category: ospf
+    type: duplicate_router_id
+    set: D
+    symptom: "LSA instables, tables incohérentes"
+    inject:
+      - vtysh: ["router ospf", "ospf router-id {dup_rid}"]
+      - clear_ospf: true
+    restore:
+      - vtysh: ["router ospf", "ospf router-id {loopback}"]
+      - clear_ospf: true
+      # purge des LSA émis sous le router-id dupliqué dans les bases des autres routeurs
+      - exec_on: {node: r1, cmd: "vtysh -c 'clear ip ospf process'"}
+      - exec_on: {node: r2, cmd: "vtysh -c 'clear ip ospf process'"}
+      - exec_on: {node: r3, cmd: "vtysh -c 'clear ip ospf process'"}
+      - exec_on: {node: r4, cmd: "vtysh -c 'clear ip ospf process'"}
+    instances:
+      - {device: r4, dup_rid: 10.255.0.1}
+      - {device: r3, dup_rid: 10.255.0.2}
+
+  # ------------------------------------------------------------------ BGP
+  F06:
+    title: "BGP : remote-as erroné"
+    category: bgp
+    type: remote_as_incorrect
+    set: D
+    symptom: "Session Idle ou Active, notification d'erreur"
+    inject:
+      - vtysh: ["router bgp {asn}", "neighbor {nbr} remote-as 65099"]
+    restore:
+      - vtysh: ["router bgp {asn}", "neighbor {nbr} remote-as {nbr_as}"]
+    instances:
+      - {device: r2, nbr: 10.0.25.2, nbr_as: 65002}
+      - {device: r6, nbr: 10.0.36.1, nbr_as: 65001}
+
+  F07:
+    title: "BGP : voisin mal déclaré (adresse erronée)"
+    category: bgp
+    type: wrong_neighbor_address
+    set: D
+    symptom: "Session absente"
+    inject:
+      - vtysh: ["router bgp {asn}", "no neighbor {nbr}", "neighbor {bad_nbr} remote-as {nbr_as}"]
+    restore:
+      - vtysh: ["router bgp {asn}", "no neighbor {bad_nbr}"]
+    instances:
+      - {device: r3, nbr: 10.0.36.2, bad_nbr: 10.0.36.3, nbr_as: 65002}
+      - {device: r5, nbr: 10.0.25.1, bad_nbr: 10.0.25.5, nbr_as: 65001}
+
+  F08:
+    title: "BGP : préfixe non annoncé"
+    category: bgp
+    type: network_not_announced
+    set: D
+    symptom: "Session établie mais destination injoignable"
+    inject:
+      - vtysh: ["router bgp {asn}", "address-family ipv4 unicast", "no network {prefix}"]
+    restore:
+      - vtysh: ["router bgp {asn}", "address-family ipv4 unicast", "network {prefix}"]
+    instances:
+      - {device: r6, prefix: 10.2.0.0/30}
+      - {device: r6, prefix: 10.2.0.0/30, variant: "seconde mesure"}
+
+  F09:
+    title: "BGP : route-map entrante qui filtre le préfixe"
+    category: bgp
+    type: inbound_filter
+    set: T
+    symptom: "Préfixe reçu mais non installé"
+    inject:
+      - vtysh: ["ip prefix-list P10-BLOCK seq 5 deny {prefix}", "ip prefix-list P10-BLOCK seq 10 permit 0.0.0.0/0 le 32",
+                "route-map P10-IN permit 10", "match ip address prefix-list P10-BLOCK", "exit",
+                "router bgp {asn}", "address-family ipv4 unicast", "neighbor {nbr} route-map P10-IN in"]
+    restore:
+      - vtysh: ["router bgp {asn}", "address-family ipv4 unicast", "no neighbor {nbr} route-map P10-IN in", "exit", "exit",
+                "no route-map P10-IN", "no ip prefix-list P10-BLOCK"]
+    instances:
+      - {device: r2, nbr: 10.0.25.2, prefix: 10.2.0.0/30}
+      - {device: r6, nbr: 10.0.36.1, prefix: 10.1.0.0/30}
+      - {device: r5, nbr: 10.0.25.1, prefix: 10.1.0.0/30}
+
+  F10:
+    title: "BGP : update-source manquant pour l'iBGP par loopback"
+    category: bgp
+    type: update_source_missing
+    set: D
+    symptom: "Session iBGP bloquée en Active"
+    # Retiré d'un seul côté, le pair ouvre encore la session depuis sa loopback : on retire donc des deux côtés
+    # (configuration de session iBGP par loopback incomplète), ce qui bloque la session en Active.
+    inject:
+      - vtysh: ["router bgp {asn}", "no neighbor {nbr} update-source lo"]
+      - exec_on: {node: "{peer_rtr}", cmd: "vtysh -c 'configure terminal' -c 'router bgp {asn}' -c 'no neighbor {peer_nbr} update-source lo'"}
+      - vtysh_cmd: "clear ip bgp {nbr}"
+    restore:
+      - vtysh: ["router bgp {asn}", "neighbor {nbr} update-source lo"]
+      - exec_on: {node: "{peer_rtr}", cmd: "vtysh -c 'configure terminal' -c 'router bgp {asn}' -c 'neighbor {peer_nbr} update-source lo'"}
+    instances:
+      - {device: r2, nbr: 10.255.0.3, peer_rtr: r3, peer_nbr: 10.255.0.2, also: [r3]}
+      - {device: r3, nbr: 10.255.0.2, peer_rtr: r2, peer_nbr: 10.255.0.3, also: [r2]}
+
+  F11:
+    title: "BGP : mot de passe MD5 différent"
+    category: bgp
+    type: md5_mismatch
+    set: T
+    symptom: "Session qui ne monte pas"
+    inject:
+      - vtysh: ["router bgp {asn}", "neighbor {nbr} password Pr0jet10"]
+    restore:
+      - vtysh: ["router bgp {asn}", "no neighbor {nbr} password"]
+    instances:
+      - {device: r2, nbr: 10.0.25.2}
+      - {device: r3, nbr: 10.0.36.2}
+      - {device: r5, nbr: 10.0.56.2}
+
+  # ------------------------------------------------------------------ Liaison
+  F12:
+    title: "Liaison : interface désactivée (shutdown)"
+    category: link
+    type: interface_shutdown
+    set: D
+    symptom: "Lien down, voisin perdu"
+    inject:
+      - vtysh: ["interface {iface}", "shutdown"]
+    restore:
+      - vtysh: ["interface {iface}", "no shutdown"]
+    instances:
+      - {device: r1, iface: eth1}
+      - {device: r3, iface: eth3}
+
+  F13:
+    title: "Liaison : coupure physique émulée"
+    category: link
+    type: link_down
+    set: D
+    symptom: "Carrier down, protocoles tombés"
+    # On coupe l'extrémité distante : l'interface visée reste administrativement up mais perd la porteuse.
+    inject:
+      - exec_on: {node: "{peer}", cmd: "ip link set {peer_if} down"}
+    restore:
+      - exec_on: {node: "{peer}", cmd: "ip link set {peer_if} up"}
+    instances:
+      - {device: r2, iface: eth2}
+      - {device: r5, iface: eth2}
+
+  F14:
+    title: "Liaison : interface qui oscille (flapping)"
+    category: link
+    type: interface_flapping
+    set: T
+    symptom: "Adjacences instables, journaux répétitifs"
+    inject:
+      - bg: "while true; do ip link set {iface} down; sleep 4; ip link set {iface} up; sleep 12; done"
+    restore:
+      - kill_bg: true
+      - exec: "ip link set {iface} up"
+    instances:
+      - {device: r1, iface: eth2}
+      - {device: r2, iface: eth3}
+      - {device: r4, iface: eth2}
+
+  # ------------------------------------------------------------------ Adressage / MTU
+  F15:
+    title: "IP : masque incohérent sur un lien"
+    category: ip
+    type: mask_mismatch
+    set: D
+    symptom: "Voisin absent ou ping partiel"
+    inject:
+      - vtysh: ["interface {iface}", "no ip address {addr}/{plen}", "ip address {addr}/31"]
+    restore:
+      - vtysh: ["interface {iface}", "no ip address {addr}/31", "ip address {addr}/{plen}"]
+    instances:
+      - {device: r1, iface: eth1}
+      - {device: r4, iface: eth2}
+
+  F16:
+    title: "MTU incohérente sur un lien OSPF"
+    category: ip
+    type: mtu_mismatch
+    set: D
+    symptom: "Adjacence bloquée en ExStart/Exchange ; gros paquets perdus"
+    inject:
+      - exec: "ip link set {iface} mtu 1400"
+      - clear_ospf: true
+    restore:
+      - exec: "ip link set {iface} mtu 1500"
+      - clear_ospf: true
+    instances:
+      - {device: r3, iface: eth2}
+      - {device: r1, iface: eth1}
+
+  F17:
+    title: "IP : adresse dupliquée"
+    category: ip
+    type: duplicate_ip
+    set: T
+    symptom: "Perte intermittente, réponses d'un mauvais équipement"
+    inject:
+      - vtysh: ["interface lo", "ip address {dup_ip}/32"]
+    restore:
+      - vtysh: ["interface lo", "no ip address {dup_ip}/32"]
+    instances:
+      - {device: r4, dup_ip: 10.2.0.2}
+      - {device: r3, dup_ip: 10.2.0.2}
+      - {device: r2, dup_ip: 10.2.0.2}
+
+  # ------------------------------------------------------------------ Filtrage (ACL émulées par tc)
+  F18:
+    title: "ACL : filtre qui bloque un service (ICMP)"
+    category: acl
+    type: acl_block_service
+    set: D
+    symptom: "Ping KO alors que le routage est correct"
+    inject:
+      - exec: "tc qdisc add dev {iface} ingress"
+      - exec: "tc filter add dev {iface} parent ffff: protocol ip prio 10 u32 match ip protocol 1 0xff action drop"
+    restore:
+      - exec: "tc qdisc del dev {iface} ingress"
+    instances:
+      - {device: r1, iface: eth3}
+      - {device: r6, iface: eth3}
+
+  F19:
+    title: "ACL : filtre qui bloque le protocole de routage"
+    category: acl
+    type: acl_block_routing
+    set: D
+    symptom: "OSPF (89) ou BGP (TCP 179) ne monte pas malgré une configuration correcte"
+    inject:
+      - exec: "tc qdisc add dev {iface} ingress"
+      - exec: "tc filter add dev {iface} parent ffff: protocol ip prio 10 u32 match ip protocol {proto} 0xff action drop"
+      # sinon une session BGP déjà établie ne tombe qu'à l'expiration du hold timer (180 s)
+      - vtysh_cmd: "clear ip bgp *"
+    restore:
+      - exec: "tc qdisc del dev {iface} ingress"
+    instances:
+      - {device: r4, iface: eth1, proto: 89}
+      - {device: r5, iface: eth1, proto: 6}
+
+  # ------------------------------------------------------------------ Routage
+  F20:
+    title: "Routage : route statique erronée (trou noir)"
+    category: routing
+    type: static_blackhole
+    set: T
+    symptom: "Trafic perdu, route statique préférée"
+    inject:
+      - vtysh: ["ip route {prefix} Null0"]
+    restore:
+      - vtysh: ["no ip route {prefix} Null0"]
+    instances:
+      - {device: r1, prefix: 10.2.0.0/30}
+      - {device: r6, prefix: 10.1.0.0/30}
+      - {device: r2, prefix: 10.2.0.0/30}
+
+  F21:
+    title: "Routage : route par défaut manquante à la bordure"
+    category: routing
+    type: default_route_missing
+    set: D
+    symptom: "Destinations hors AS injoignables"
+    inject:
+      - vtysh: ["router ospf", "no default-information originate"]
+      - exec_on: {node: "{peer_border}", cmd: "vtysh -c 'configure terminal' -c 'router ospf' -c 'no default-information originate'"}
+    restore:
+      - vtysh: ["router ospf", "default-information originate always"]
+      - exec_on: {node: "{peer_border}", cmd: "vtysh -c 'configure terminal' -c 'router ospf' -c 'default-information originate always'"}
+    instances:
+      - {device: r2, peer_border: r3, also: [r3]}
+      - {device: r3, peer_border: r2, also: [r2]}
+
+  F22:
+    title: "Routage : annonce du réseau client manquante dans l'IGP"
+    category: routing
+    type: redistribution_missing
+    set: T
+    symptom: "Préfixe absent des tables distantes"
+    inject:
+      - vtysh: ["interface {iface}", "no ip ospf area 0"]
+    restore:
+      - vtysh: ["interface {iface}", "ip ospf area 0"]
+    instances:
+      - {device: r1, iface: eth3}
+      - {device: r1, iface: eth3, variant: "seconde mesure"}
+      - {device: r1, iface: eth3, variant: "troisième mesure"}
+
+  F23:
+    title: "Routage : boucle par routes statiques contradictoires"
+    category: routing
+    type: static_loop
+    set: D
+    symptom: "TTL exceeded dans traceroute"
+    inject:
+      - vtysh: ["ip route {prefix} {peer_addr}"]
+      - exec_on: {node: "{peer}", cmd: "vtysh -c 'configure terminal' -c 'ip route {prefix} {addr}'"}
+    restore:
+      - vtysh: ["no ip route {prefix} {peer_addr}"]
+      - exec_on: {node: "{peer}", cmd: "vtysh -c 'configure terminal' -c 'no ip route {prefix} {addr}'"}
+    instances:
+      - {device: r1, iface: eth1, prefix: 10.2.0.0/30, also: [r2]}
+      - {device: r1, iface: eth2, prefix: 10.2.0.0/30, also: [r3]}
