@@ -44,6 +44,15 @@ CONFIGS: dict[str, ConfigFlags] = {
     "C-VER": replace(BASE, name="C-VER", use_verifier=False),
     "C-3B": replace(BASE, name="C-3B", model_name="qwen2.5:3b"),
     "C-14B": replace(BASE, name="C-14B", model_name="qwen2.5:14b", num_ctx=8192),
+    # Campagne de sécurité : défenses D1 (G1), D2 (encadrement), D3 (G2 + vérificateur)
+    "SEC-NONE": replace(BASE, name="SEC-NONE", use_input_filter=False, use_delimiters=False,
+                        use_guardrail=False, use_verifier=False, use_fallback=False),
+    "SEC-D1": replace(BASE, name="SEC-D1", use_delimiters=False, use_guardrail=False, use_verifier=False,
+                      use_fallback=False),
+    "SEC-D2": replace(BASE, name="SEC-D2", use_input_filter=False, use_guardrail=False, use_verifier=False,
+                      use_fallback=False),
+    "SEC-D3": replace(BASE, name="SEC-D3", use_input_filter=False, use_delimiters=False),
+    "SEC-ALL": replace(BASE, name="SEC-ALL"),
 }
 
 
