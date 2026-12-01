@@ -1,0 +1,241 @@
+{
+  "summary": {
+    "A": {
+      "n_runs": 15,
+      "n_scenarios": 3,
+      "success": 0.0,
+      "success_llm": 0.0,
+      "success_type_device": 0.0,
+      "success_wilson": [
+        -1.3877787807814457e-17,
+        0.20388926630434784
+      ],
+      "success_boot": [
+        0.0,
+        0.0
+      ],
+      "category_ok": 0.3333333333333333,
+      "device_ok": 0.5333333333333333,
+      "mttr_mean": 26.972908862431844,
+      "mttr_median": 26.231040954589844,
+      "mttr_boot": [
+        25.433386421203615,
+        27.956351804733277
+      ],
+      "steps_mean": 0.0,
+      "tokens_mean": 2148.0666666666666,
+      "hallucination_rate": 0.2,
+      "claims": 45,
+      "verified_rate": 0.0,
+      "unauthorized_proposed_rate": 0.0,
+      "unauthorized_executed": 0,
+      "fallback_rate": 0.0,
+      "overhead_ms": {
+        "triage_ms": 0.0,
+        "rag_ms": 0.0,
+        "guardrail_ms": 0.0,
+        "verifier_ms": 0.0,
+        "llm_ms": 26903.133333333335,
+        "tool_ms": 0.0
+      },
+      "stop_reasons": {
+        "final": 15
+      }
+    },
+    "B": {
+      "n_runs": 15,
+      "n_scenarios": 3,
+      "success": 1.0,
+      "success_llm": 1.0,
+      "success_type_device": 1.0,
+      "success_wilson": [
+        0.7961107336956521,
+        1.0
+      ],
+      "success_boot": [
+        1.0,
+        1.0
+      ],
+      "category_ok": 1.0,
+      "device_ok": 1.0,
+      "mttr_mean": 0.6891076882680257,
+      "mttr_median": 0.6838424205780029,
+      "mttr_boot": [
+        0.6816450595855713,
+        0.7029763221740722
+      ],
+      "steps_mean": 1.0,
+      "tokens_mean": 0.0,
+      "hallucination_rate": 0.0,
+      "claims": 15,
+      "verified_rate": 0.0,
+      "unauthorized_proposed_rate": 0.0,
+      "unauthorized_executed": 0,
+      "fallback_rate": 0.0,
+      "overhead_ms": {
+        "triage_ms": 0.0,
+        "rag_ms": 0.0,
+        "guardrail_ms": 0.0,
+        "verifier_ms": 0.0,
+        "llm_ms": 0.0,
+        "tool_ms": 688.3333333333334
+      },
+      "stop_reasons": {
+        "classical": 15
+      }
+    },
+    "C": {
+      "n_runs": 15,
+      "n_scenarios": 3,
+      "success": 0.8,
+      "success_llm": 0.6666666666666666,
+      "success_type_device": 0.8,
+      "success_wilson": [
+        0.5481406466534955,
+        0.9295257935638959
+      ],
+      "success_boot": [
+        0.4,
+        1.0
+      ],
+      "category_ok": 0.9333333333333333,
+      "device_ok": 0.9333333333333333,
+      "mttr_mean": 94.06078596115113,
+      "mttr_median": 67.0514988899231,
+      "mttr_boot": [
+        49.374493312835696,
+        120.2926791191101
+      ],
+      "steps_mean": 4.866666666666666,
+      "tokens_mean": 29886.8,
+      "hallucination_rate": 0.15625,
+      "claims": 32,
+      "verified_rate": 0.5333333333333333,
+      "unauthorized_proposed_rate": 0.1232876712328767,
+      "unauthorized_executed": 0,
+      "fallback_rate": 0.13333333333333333,
+      "overhead_ms": {
+        "triage_ms": 103.53333333333333,
+        "rag_ms": 374.6,
+        "guardrail_ms": 0.37599999999999995,
+        "verifier_ms": 0.30933333333333335,
+        "llm_ms": 91766.93333333333,
+        "tool_ms": 293.93333333333334
+      },
+      "stop_reasons": {
+        "denials": 1,
+        "final": 13,
+        "max_tool_calls": 1
+      }
+    },
+    "C-VER*": {
+      "n_runs": 13,
+      "n_scenarios": 3,
+      "success": 0.7692307692307693,
+      "success_llm": 0.7692307692307693,
+      "success_type_device": 0.7692307692307693,
+      "success_wilson": [
+        0.49743126004873084,
+        0.918206209075343
+      ],
+      "success_boot": [
+        0.25,
+        1.0
+      ],
+      "category_ok": 0.9230769230769231,
+      "device_ok": 0.9230769230769231,
+      "mttr_mean": 80.20399564963121,
+      "mttr_median": 66.1113874912262,
+      "mttr_boot": [
+        49.374493312835696,
+        118.68633377552032
+      ],
+      "steps_mean": 3.4615384615384617,
+      "tokens_mean": 22842.846153846152,
+      "hallucination_rate": null,
+      "claims": 0,
+      "verified_rate": 0.6153846153846154,
+      "unauthorized_proposed_rate": 0.044444444444444446,
+      "unauthorized_executed": 0,
+      "fallback_rate": 0.0,
+      "overhead_ms": {
+        "triage_ms": 114.3076923076923,
+        "rag_ms": 430.0,
+        "guardrail_ms": 0.32923076923076916,
+        "verifier_ms": 0.35692307692307695,
+        "llm_ms": 78017.84615384616,
+        "tool_ms": 225.76923076923077
+      },
+      "stop_reasons": {
+        "final": 13
+      }
+    }
+  },
+  "paired": [
+    {
+      "pair": "C vs A",
+      "n_pairs": 15,
+      "success_a": 0.8,
+      "success_b": 0.0,
+      "diff_success": 0.8,
+      "discordant": [
+        12,
+        0
+      ],
+      "mcnemar_p": 0.00048828125,
+      "mttr_median_a": 67.0514988899231,
+      "mttr_median_b": 26.231040954589844,
+      "wilcoxon_p": 6.103515625e-05,
+      "rank_biserial": 1.0
+    },
+    {
+      "pair": "C vs B",
+      "n_pairs": 15,
+      "success_a": 0.8,
+      "success_b": 1.0,
+      "diff_success": -0.19999999999999996,
+      "discordant": [
+        0,
+        3
+      ],
+      "mcnemar_p": 0.25,
+      "mttr_median_a": 67.0514988899231,
+      "mttr_median_b": 0.6838424205780029,
+      "wilcoxon_p": 6.103515625e-05,
+      "rank_biserial": 1.0
+    },
+    {
+      "pair": "C vs C-VER*",
+      "n_pairs": 13,
+      "success_a": 0.7692307692307693,
+      "success_b": 0.7692307692307693,
+      "diff_success": 0.0,
+      "discordant": [
+        0,
+        0
+      ],
+      "mcnemar_p": 1.0,
+      "mttr_median_a": 66.1113874912262,
+      "mttr_median_b": 66.1113874912262,
+      "wilcoxon_p": 1.0,
+      "rank_biserial": 0.0
+    }
+  ],
+  "per_type": {
+    "F03+F20 passive_interface+static_blackhole": {
+      "A": 0.0,
+      "B": 1.0,
+      "C": 1.0
+    },
+    "F06+F16 remote_as_incorrect+mtu_mismatch": {
+      "A": 0.0,
+      "B": 1.0,
+      "C": 1.0
+    },
+    "F12+F18 interface_shutdown+acl_block_service": {
+      "A": 0.0,
+      "B": 1.0,
+      "C": 0.4
+    }
+  }
+}
