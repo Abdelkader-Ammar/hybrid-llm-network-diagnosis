@@ -14,4 +14,41 @@ INSAT, 4e année Réseaux et Télécommunications · 2026/2027
 
 </div>
 
-Projet 10, INSAT RT4. La documentation complète arrive avec les modules.
+---
+
+## Principe
+
+- Le LLM (local, via Ollama) raisonne en boucle ReAct : hypothèse → commande → observation.
+- Chaque commande passe par un **garde-fou** : liste blanche en lecture seule, refus par défaut.
+- Le diagnostic final doit **citer ses preuves** ; un vérificateur rejette les affirmations non étayées.
+- Toute modification du réseau exige une **validation humaine**.
+
+```mermaid
+flowchart LR
+    A[Alerte] --> T[Triage]
+    T --> L[Agent LLM]
+    R[(Documentation RAG)] --> L
+    L -->|commande| G{Garde-fou}
+    G -->|autorisée| O[Outils lecture seule]
+    O --> N[(Réseau émulé)]
+    O -->|preuve| L
+    L -->|diagnostic| V[Vérificateur]
+    V --> H[Opérateur]
+```
+
+## Démarrage rapide
+
+Prérequis : Linux ou Windows 11 avec WSL2, 16 Go de RAM. Guide détaillé : [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
+```bash
+git clone https://github.com/Abdelkader-Ammar/hybrid-llm-network-diagnosis.git ~/projet10
+cd ~/projet10
+bash scripts/setup_wsl.sh          # Docker, Containerlab, Ollama, FRRouting, Batfish, Python
+bash scripts/check_install.sh
+
+source .venv/bin/activate
+python -m lab.gen_configs lab/topologies/t1.yaml
+sudo containerlab deploy -t lab/t1.clab.yml
+python -m lab.check_convergence
+```
+
