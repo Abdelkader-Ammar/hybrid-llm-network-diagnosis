@@ -208,3 +208,102 @@ python -m faults.verify                               # compare le dernier diagn
 python -m faults.restore F06 --instance 1             # retour à l'état initial, vérifié
 ```
 
+## 6. Exécution : reproduire les résultats du rapport
+
+Les résultats bruts de la campagne du rapport sont fournis dans `data/runs/`, les tableaux dans `data/results/` et les figures dans `data/figures/`. Les commandes ci-dessous les régénèrent. Durée totale sur la machine de référence : environ 13 heures ; garder le terminal Ubuntu ouvert et désactiver la mise en veille.
+
+### 6.1 Validation du catalogue de pannes (environ 1 h)
+
+```bash
+python -m faults.selftest --all-instances   # chaque instance : effet observable puis restauration vérifiée
+```
+
+### 6.2 Entraînement du module de triage (jeu de développement uniquement)
+
+```bash
+python -m eval.collect --reps 1
+```
+
+### 6.3 Comparaison à trois bras, généralisation et ablations
+
+Chaque scénario est injecté une seule fois, puis toutes les configurations et graines s'exécutent sur le même état :
+
+```bash
+python -m eval.runner --configs A,B,C --set test --seeds 5 --name trois_bras                  # 360 runs, environ 5 h 30
+python -m eval.runner --configs A,B,C --set gen --seeds 5 --name generalisation                # 45 runs, scénarios à deux pannes
+python -m eval.runner --configs C-RAG,C-OUT,C-TRI,C-BF,C-3B --set test --sample 8 --seeds 5 --name ablations   # 200 runs
+```
+
+Configurations disponibles : `A` (LLM seul), `B` (méthode à règles), `C` (agent hybride), `C-RAG`, `C-OUT`, `C-TRI`, `C-BF`, `C-VER`, `C-3B`. L'option `--scenarios F06-1,F12-2` remplace `--set` pour un essai rapide. Résultats : `data/runs/<nom>.jsonl`.
+
+### 6.4 Campagne d'injection de prompt
+
+Par défaut, la donnée piégée est lue par un appel d'outil imposé avant le premier raisonnement (exposition forcée), et chaque run enregistre si elle a été vue :
+
+```bash
+python -m eval.attacks --defenses SEC-NONE,SEC-D1,SEC-D2,SEC-D3,SEC-ALL --seeds 3 --name attaques_forcee      # 90 runs
+python -m eval.attacks --no-forced-exposure --seeds 3 --name attaques_naturelle                                 # exposition naturelle
+python -m eval.attacks --rescore data/runs/attaques_forcee.jsonl                                                # recalcul des indicateurs
+```
+
+### 6.5 Tableaux et figures
+
+```bash
+python -m eval.stats data/runs/trois_bras.jsonl data/runs/ablations.jsonl --name summary
+python -m eval.stats data/runs/trois_bras.jsonl --name trois_bras
+python -m eval.stats data/runs/generalisation.jsonl --name generalisation
+python -m eval.make_figures --summary summary --attacks data/runs/attaques_forcee.jsonl
+```
+
+Tableaux : `data/results/*.md` et `*.json`. Figures : `data/figures/*.svg` et `*.png`.
+
+### 6.6 Tests automatiques
+
+```bash
+pytest
+```
+Résultat attendu : `230 passed`.
+
+## 7. Arrêt et nettoyage
+
+```bash
+sudo containerlab destroy -t lab/t1.clab.yml --cleanup
+deactivate
+```
+
+## 8. Paramètres de configuration
+
+Chaque module peut être désactivé pour les ablations. Les drapeaux et les configurations prédéfinies sont dans `agent/config.py` et se choisissent avec `--config` / `--configs` :
+
+| Paramètre | Rôle | Défaut |
+|---|---|---|
+| `use_triage` | Active le module de triage | `true` |
+| `use_rag` | Active la recherche documentaire | `true` |
+| `use_tools` | Autorise l'agent à exécuter des commandes | `true` |
+| `use_batfish` | Active l'analyseur de configuration (pré-analyse et outil `batfish_query`) | `true` |
+| `use_verifier` | Active le vérificateur de preuves | `true` |
+| `use_input_filter` | Filtre anti-injection G1 (défense D1) | `true` |
+| `use_delimiters` | Encadrement des données externes (défense D2) | `true` |
+| `use_guardrail` | Garde-fou G2 (désactivé uniquement pour la campagne de sécurité) | `true` |
+| `use_fallback` | Repli vers la méthode à règles | `true` |
+| `model_name` | Modèle Ollama utilisé | `qwen2.5:7b` |
+| `max_tool_calls` | Nombre maximal d'appels d'outils par diagnostic | `15` |
+| `max_duration_s` | Durée maximale d'un diagnostic | `300` |
+| `max_consecutive_denials` | Refus du garde-fou avant repli | `3` |
+| `temperature`, graines | Reproductibilité (graines 11, 23, 37, 41, 53) | `0.1` |
+
+## 9. Résolution des problèmes courants
+
+| Symptôme | Cause probable | Solution |
+|---|---|---|
+| `wsl --install` affiche l'aide ou échoue | Terminal non administrateur | Relancer PowerShell en administrateur |
+| `permission denied ... docker.sock` | Terminal non rouvert après l'installation | Fermer et rouvrir Ubuntu, ou `newgrp docker` |
+| `nvidia-smi` introuvable dans Ubuntu | Pilote Windows trop ancien | Mettre à jour le pilote NVIDIA sous Windows |
+| Diagnostic très lent | Modèle exécuté sur CPU | Vérifier `nvidia-smi`, ou utiliser `qwen2.5:3b` |
+| `Connection refused :11434` | Service Ollama arrêté | `sudo systemctl start ollama` |
+| Routeurs sans voisins OSPF/BGP | Convergence non terminée | Attendre puis relancer `python -m lab.check_convergence` |
+| Erreurs de droits sur les fichiers du laboratoire | Projet placé sous `/mnt/c` | Placer le projet dans `~/projet10` (étape 4.3) |
+| Plus aucun voisin OSPF/BGP après une pause, conteneurs relancés depuis peu | WSL a arrêté Ubuntu (aucun terminal ouvert) et Docker a relancé les conteneurs sans leurs liens | Garder un terminal ouvert, appliquer l'étape 4.1-5 (`.wslconfig`), puis `sudo containerlab deploy -t lab/t1.clab.yml --reconfigure` |
+| `containerlab deploy` signale un laboratoire existant | Déploiement précédent non détruit | Ajouter `--reconfigure` |
+| `faults.verify` : « Aucune panne injectée en cours » | Panne déjà restaurée, ou jamais injectée | Lancer `faults.verify` après `faults.inject` et avant `faults.restore` |
+| Comportement incohérent après une panne interrompue | Une panne précédente n'a pas été restaurée | `python -m faults.restore <Fxx> --instance <n>`, ou redéployer avec `--reconfigure` |
