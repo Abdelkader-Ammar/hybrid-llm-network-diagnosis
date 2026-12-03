@@ -193,6 +193,15 @@ def generate(topo_path: Path) -> Path:
         log_dir = LAB_DIR / "logs" / topo["name"] / r
         log_dir.mkdir(parents=True, exist_ok=True)
         log_dir.chmod(0o777)  # écrit par l'utilisateur "frr" du conteneur
+        # FRR crée frr.log en mode 600 sous son propre utilisateur : l'agent, lancé sans sudo,
+        # ne pourrait pas le lire. On crée le fichier à l'avance, lisible par tous ; FRR l'ouvre
+        # ensuite en ajout sans modifier ses droits.
+        log_file = log_dir / "frr.log"
+        log_file.touch(exist_ok=True)
+        try:
+            log_file.chmod(0o666)
+        except PermissionError:  # fichier créé par le conteneur lors d'un déploiement antérieur
+            print(f"Attention : {log_file} illisible pour l'agent ; exécuter : sudo chmod a+r {log_file}")
     (cfg_root / "inventory.json").write_text(json.dumps(inv, indent=2))
     clab_path = LAB_DIR / f"{topo['name']}.clab.yml"
     clab_path.write_text(yaml.safe_dump(render_clab(topo, inv), sort_keys=False))
